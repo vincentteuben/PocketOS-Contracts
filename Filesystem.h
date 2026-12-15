@@ -1,22 +1,12 @@
 #pragma once
 
 #include <stdint.h>
+#include "File.h"
 
 class Filesystem
 {
 public:
-    enum class Result : uint8_t
-    {
-        Ok = 0,
-        NotFound,
-        AlreadyExists,
-        NoSpace,
-        BufferTooSmall,
-        InvalidArgument,
-        AccessDenied,
-        NotSupported,
-        IoError
-    };
+    using Result = File::Result;
 
     // Lists immediate children; names are borrowed during the callback.
     // Returning false from the callback ends enumeration successfully.
@@ -24,6 +14,17 @@ public:
                                  void* context);
 
     virtual ~Filesystem() = default;
+
+    // On success, caller owns the File object and must close then delete it.
+    // The filesystem must outlive its files. On failure, file is nullptr.
+    // Caller serializes access; no simultaneous handles or whole-file
+    // mutations of the same path unless the backend documents support.
+    // Legacy backends may return NotSupported.
+    virtual Result open(const char*, File::Mode, File*& file)
+    {
+        file = nullptr;
+        return Result::NotSupported;
+    }
 
     // Paths are UTF-8, slash-separated, relative to the virtual filesystem root.
     // Create fails if the path already exists; update fails if it does not.

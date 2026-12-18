@@ -1,0 +1,16 @@
+name: Store contracts
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  store-contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: c++ -std=c++11 -Wall -Wextra -Werror -pedantic Store/tests/manifest.cpp -o /tmp/store-contract && /tmp/store-contract
+      - run: python3 -m json.tool Store/ApplicationManifest.schema.json >/dev/null
